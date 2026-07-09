@@ -1,0 +1,237 @@
+<!--
+Kigan newsletter template.
+
+Table-based, hand-inlined CSS for email-client compatibility. Gmail's web
+and mobile clients strip <style> blocks and @font-face, so Fraunces/Inter/
+JetBrains Mono will not render there -- the @font-face block below is
+progressive enhancement for clients that do honor it (e.g. Apple Mail);
+the template is designed to look correct on the fallback stack alone.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!--
+Opt out of client-side dark-mode auto-inversion. The Gmail draft/compose
+preview never applies this, which is why the card looked correct there but
+reverted to a grey canvas once actually delivered and opened in Outlook --
+Outlook/Exchange's dark-mode heuristic was repainting the near-white paper
+background grey while leaving the (already dark-mode-immune) raster images
+untouched, producing the same "mismatched rectangle" symptom from a
+different cause than the earlier bgcolor issue.
+-->
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>{{ content.subject_line }}</title>
+<style>
+  @font-face { font-family: 'Fraunces'; src: local('Fraunces'); }
+  @font-face { font-family: 'Inter'; src: local('Inter'); }
+  @font-face { font-family: 'JetBrains Mono'; src: local('JetBrains Mono'); }
+  body, table, td { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+  img { border: 0; outline: none; -ms-interpolation-mode: bicubic; }
+  /* Belt-and-braces: force brand backgrounds back under any client that
+     still applies its own dark-mode repaint despite the meta tags above
+     (Outlook.com/OWA and some Outlook desktop builds key off these
+     data-attributes rather than honoring color-scheme). */
+  [data-ogsc] body, [data-ogsc] .kigan-bg-paper { background-color: {{ brand.paper }} !important; }
+  [data-ogsc] .kigan-bg-paper-2 { background-color: {{ brand.paper_2 }} !important; }
+  [data-ogsc] .kigan-bg-ink { background-color: {{ brand.ink }} !important; }
+</style>
+</head>
+<body style="margin:0; padding:0; background-color:{{ brand.paper_2 }};" class="kigan-bg-paper-2" bgcolor="{{ brand.paper_2 }}">
+  <!-- preheader (hidden preview text) -->
+  <div style="display:none; max-height:0; overflow:hidden; opacity:0;">
+    {{ content.preheader }}
+  </div>
+
+  <!--
+  bgcolor attributes (not just CSS background-color) on every table/td below:
+  Outlook desktop and several Exchange-routed reading panes render nested
+  table backgrounds inconsistently with CSS alone, which was observed to
+  leave the inner card floating on the client's default white/grey canvas
+  instead of the brand paper tone -- making paper-colored images (logo,
+  charts) look like they sit in a mismatched white rectangle even though
+  the images themselves are the correct color. bgcolor is the old, boring,
+  universally-honored way to guarantee the fill actually applies.
+  -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:{{ brand.paper_2 }};" class="kigan-bg-paper-2" bgcolor="{{ brand.paper_2 }}">
+    <tr>
+      <td align="center" style="padding:32px 16px;" class="kigan-bg-paper-2" bgcolor="{{ brand.paper_2 }}">
+        <!--
+        A visible border on the card is not just decoration: Outlook was
+        observed (via a delivered .eml, dark-mode meta tags intact and
+        confirmed surviving delivery via tools/send_gmail_now.py) to still
+        render this table's background as a plain grey/white default even
+        with bgcolor set every way HTML allows. Antigravity's working
+        reference newsletter has the same near-white-on-near-white color
+        pairing but never reads as broken, because its card has an
+        explicit border + rounded corners + shadow -- so even when a
+        client fails to honor the background-color, the card still reads
+        as an intentional floating panel instead of an accidental
+        white/grey rectangle. border-radius/box-shadow are harmless no-ops
+        in clients that ignore them (Outlook among them); the border
+        itself is old, boring, and Outlook-safe.
+        -->
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; width:100%; background-color:{{ brand.paper }}; border:1px solid {{ brand.ink_4 }}; border-radius:12px; overflow:hidden; box-shadow:0 4px 20px rgba(25,28,27,0.06);" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+
+          <!-- header / logo -->
+          <tr>
+            <td style="padding:32px 40px 8px 40px;" align="left" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+{% if logo_mode == "image" %}
+              <!-- Real exported lockup (pixelated "K" mark + "KIGAN" wordmark
+                   + tagline) from Branding/Logo/kigan-lockup-on-paper.png,
+                   resized for email display. Attached as a real inline MIME
+                   part by tools/send_gmail_draft.py under a freshly generated
+                   unique Content-ID (see build_newsletter_html.py's
+                   unique_cid()) -- reusing a fixed filename as the cid across
+                   sends was observed to cause Microsoft Exchange to cross-wire
+                   which image lands under which cid. -->
+              <img src="cid:{{ logo_cid }}" width="400" alt="Kigan" style="display:block;">
+{% else %}
+              <!-- Fallback text-only label, only used if LOGO_MODE is
+                   flipped back to "text" in tools/brand.py. The new mark is
+                   too specific (pixelated K) to approximate with styled text. -->
+              <div style="font-family:{{ fonts.display }}; font-size:22px; font-weight:600; color:{{ brand.ink }};">
+                Kigan
+              </div>
+{% endif %}
+            </td>
+          </tr>
+
+          <!-- headline -->
+          <tr>
+            <td style="padding:16px 40px 8px 40px;" align="left" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+              <div style="font-family:{{ fonts.display }}; font-size:32px; line-height:1.25; color:{{ brand.ink }}; font-weight:600;">
+                {{ content.headline }}{% if content.headline_accent %} <span style="font-style:italic; color:{{ brand.deep_green }};">{{ content.headline_accent }}</span>{% endif %}
+              </div>
+            </td>
+          </tr>
+
+          <!-- intro -->
+{% for para in content.intro_paragraphs %}
+          <tr>
+            <td style="padding:0 40px 16px 40px;" align="left" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+              <p style="font-family:{{ fonts.body }}; font-weight:300; font-size:16px; line-height:1.6; color:{{ brand.ink }}; margin:0;">
+                {{ para }}
+              </p>
+            </td>
+          </tr>
+{% endfor %}
+
+          <!-- divider -->
+          <tr>
+            <td style="padding:8px 40px;" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+              <div style="border-top:1px solid {{ brand.ink_4 }};"></div>
+            </td>
+          </tr>
+
+          <!-- sections -->
+{% for section in content.sections %}
+          <tr>
+            <td style="padding:24px 40px 4px 40px;" align="left" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+              <div style="font-family:{{ fonts.mono }}; font-size:11px; letter-spacing:0.15em; text-transform:uppercase; color:{{ brand.deep_green }};">
+                {{ "%02d"|format(loop.index) }} &mdash; {{ section.label }}
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:6px 40px 12px 40px;" align="left" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+              <div style="font-family:{{ fonts.display }}; font-size:22px; line-height:1.3; color:{{ brand.ink }}; font-weight:600;">
+                {{ section.heading }}{% if section.heading_accent %} <span style="font-style:italic; color:{{ brand.deep_green }};">{{ section.heading_accent }}</span>{% endif %}
+              </div>
+            </td>
+          </tr>
+{% for para in section.body_paragraphs %}
+          <tr>
+            <td style="padding:0 40px 16px 40px;" align="left" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+              <p style="font-family:{{ fonts.body }}; font-weight:300; font-size:16px; line-height:1.6; color:{{ brand.ink }}; margin:0;">
+                {{ para }}
+              </p>
+            </td>
+          </tr>
+{% endfor %}
+{% if section.chart_cid %}
+          <tr>
+            <td style="padding:0 40px 20px 40px;" align="left" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+              <img src="cid:{{ section.chart_cid }}" width="520" style="display:block; width:100%; max-width:520px; height:auto;" alt="{{ section.heading }} chart">
+            </td>
+          </tr>
+{% endif %}
+{% if section.image_cid %}
+          <tr>
+            <td style="padding:0 40px 20px 40px;" align="left" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+              <img src="cid:{{ section.image_cid }}" width="520" style="display:block; width:100%; max-width:520px; height:auto;" alt="{{ section.heading }} illustration">
+            </td>
+          </tr>
+{% endif %}
+{% endfor %}
+
+          <!-- closing -->
+{% for para in content.closing_paragraphs %}
+          <tr>
+            <td style="padding:8px 40px 16px 40px;" align="left" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+              <p style="font-family:{{ fonts.body }}; font-weight:300; font-size:16px; line-height:1.6; color:{{ brand.ink }}; margin:0;">
+                {{ para }}
+              </p>
+            </td>
+          </tr>
+{% endfor %}
+
+          <!-- CTA -->
+{% if content.cta %}
+          <tr>
+            <td style="padding:8px 40px 32px 40px;" align="left" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td style="background-color:{{ brand.deep_green }};" align="center" bgcolor="{{ brand.deep_green }}">
+                    <a href="{{ content.cta.url }}" style="display:inline-block; padding:14px 28px; font-family:{{ fonts.body }}; font-weight:600; font-size:14px; color:{{ brand.paper }}; text-decoration:none;">
+                      {{ content.cta.text }}
+                    </a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+{% endif %}
+
+          <!-- sources -->
+{% if content.sources %}
+          <tr>
+            <td style="padding:16px 40px 8px 40px;" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+              <div style="border-top:1px solid {{ brand.ink_4 }};"></div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 40px 32px 40px;" align="left" class="kigan-bg-paper" bgcolor="{{ brand.paper }}">
+              <div style="font-family:{{ fonts.mono }}; font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:{{ brand.ink_3 }}; margin-bottom:8px;">
+                Sources
+              </div>
+{% for source in content.sources %}
+              <p style="font-family:{{ fonts.body }}; font-size:13px; line-height:1.6; color:{{ brand.ink_2 }}; margin:0 0 4px 0;">
+                <a href="{{ source.url }}" style="color:{{ brand.ink_2 }};">{{ source.title }}</a>
+              </p>
+{% endfor %}
+            </td>
+          </tr>
+{% endif %}
+
+          <!-- footer -->
+          <tr>
+            <td style="padding:40px; background-color:{{ brand.ink }}; text-align:center; color:{{ brand.paper }}; font-family:{{ fonts.body }}; font-size:12px; line-height:1.6;" align="center" class="kigan-bg-ink" bgcolor="{{ brand.ink }}">
+              <p style="margin:0 0 12px; font-weight:300; color:{{ brand.paper }};">You are receiving this email because you subscribed to automated tech updates from Kigan Agentic AI Solutions.</p>
+              <p style="margin:0 0 24px; font-weight:300; color:{{ brand.paper }};">&copy; 2026 Kigan Agentic AI Solutions. All rights reserved</p>
+              <div style="margin-top:16px;">
+                <a href="#" style="color:{{ brand.sage }}; text-decoration:none; margin:0 10px; font-weight:500;">Unsubscribe</a> |
+                <a href="#" style="color:{{ brand.sage }}; text-decoration:none; margin:0 10px; font-weight:500;">Manage Preferences</a> |
+                <a href="#" style="color:{{ brand.sage }}; text-decoration:none; margin:0 10px; font-weight:500;">Privacy Policy</a>
+              </div>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

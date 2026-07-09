@@ -1,0 +1,8 @@
+python-dotenv
+jinja2
+matplotlib
+requests
+pillow
+google-auth
+google-auth-oauthlib
+google-api-python-client
