@@ -1,6 +1,6 @@
 # newsletter-automation
 
-Research-to-send pipeline for Kigan's newsletter: sourcing → branded copy → charts and AI imagery → HTML build → Gmail draft. No manual step in between until final review and send.
+Draft-first pipeline for Kigan's newsletter: sourcing → branded copy → charts and AI imagery → HTML build → Gmail draft. Direct sending is blocked unless the exact draft ID, sender account, and recipient digest are approved.
 
 Runs on the **WAT framework** (Workflows / Agents / Tools, see `CLAUDE.md`): markdown SOPs in `workflows/` define what to do, an agent orchestrates, and deterministic Python scripts in `tools/` do the actual work. Splitting reasoning from execution this way keeps a multi-step pipeline reliable instead of compounding errors at each step.
 
@@ -34,4 +34,11 @@ pip install -r requirements.txt
 | `tools/build_newsletter_html.py` | Assembles the branded HTML email |
 | `tools/upload_image.py` | Image hosting |
 | `tools/send_gmail_draft.py` | Sends the assembled newsletter to Gmail as a draft via direct OAuth |
-| `tools/send_gmail_now.py` | Direct send (bypasses draft step) |
+| `tools/send_gmail_now.py` | Direct send, blocked unless the caller confirms the exact draft ID, sender account, and recipient digest |
+
+
+## Send safety
+
+Draft creation is the default. `tools/send_gmail_draft.py` returns a `draft_id`, `sender_account`, recipient list, and `recipient_digest`. Direct sending with `tools/send_gmail_now.py` requires those values to be supplied back explicitly via `--confirm-draft-id`, `--approved-sender`, and `--approved-recipient-digest`.
+
+Bulk or commercial sending is not approved until consent, suppression-list, unsubscribe, recipient-validation, audit-log, delivery-monitoring, and cancel-path controls are implemented and reviewed.

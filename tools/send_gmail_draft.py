@@ -32,7 +32,8 @@ to token.json (gitignored) for silent reuse afterward. Scope is
 gmail.compose only -- this tool can create/update drafts, never send.
 
 Prints exactly one JSON result as the last line of stdout:
-    {"ok": true, "draft_id": "..."}
+    {"ok": true, "draft_id": "...", "sender_account": "...",
+     "recipient_count": 1, "recipients": ["..."], "recipient_digest": "..."}
 Exit 1 on genuine setup failure (missing credentials.json, OAuth failure,
 attachment file not found).
 """
@@ -52,6 +53,8 @@ from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
+
+from tools.send_safety import recipient_approval_payload, recipient_list_from_args
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CREDENTIALS_PATH = os.path.join(PROJECT_ROOT, "credentials.json")
@@ -149,9 +152,11 @@ def main():
 
     creds = get_credentials()
     service = build("gmail", "v1", credentials=creds)
+    profile = service.users().getProfile(userId="me").execute()
 
     message = build_message(args)
     raw = base64.urlsafe_b64encode(message.as_bytes()).decode("ascii")
+    approval = recipient_approval_payload(recipient_list_from_args(args))
 
     try:
         result = service.users().drafts().create(userId="me", body={"message": {"raw": raw}}).execute()
@@ -159,7 +164,12 @@ def main():
         print(f"Gmail API error: {exc}", file=sys.stderr)
         sys.exit(1)
 
-    emit({"ok": True, "draft_id": result["id"]})
+    emit({
+        "ok": True,
+        "draft_id": result["id"],
+        "sender_account": profile.get("emailAddress"),
+        **approval,
+    })
 
 
 if __name__ == "__main__":
